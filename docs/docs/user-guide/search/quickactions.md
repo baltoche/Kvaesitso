@@ -165,6 +165,9 @@ as data (URI) or as an extra:
 
 The base intent defines the action.
 
+- **Target**: `Activity` sends the intent with `startActivity()` (default). `Service` sends it with
+  `startService()` and does not add the activity launch flag. Use `Service` for service components
+  such as Termux's `RunCommandService`.
 - **Action**
   The [action](https://developer.android.com/reference/android/content/Intent#setAction(java.lang.String))
   of the intent
@@ -190,3 +193,40 @@ The base intent defines the action.
 data type and a key and click the <span class="material-symbols-rounded">add</span> button to add a
 new extra. A new text field (or switch in case of a boolean extra) will appear where you can change
 the extra's value.
+
+
+### Termux example: run SSH in a new terminal
+
+With Termux 0.109 or later, a custom intent can run `ssh plop@test` in a new foreground
+terminal session. Create a custom intent with these values:
+
+- **Name**: `SSH`
+- **Target**: `Service`
+- **Query**: pass the search term **as string extra**
+- **Extra key**: `com.termux.RUN_COMMAND_STDIN`
+- **Query template**: `ssh ${g1}`
+- **Regexp**: `^sshs+(.+)$`, with **Entire query** mode
+- **Action**: `com.termux.RUN_COMMAND`
+- **Package**: `com.termux`
+- **Class name**: `com.termux.app.RunCommandService`
+
+Add these extras to the base intent:
+
+- String `com.termux.RUN_COMMAND_PATH`: `$PREFIX/bin/bash`
+- Boolean `com.termux.RUN_COMMAND_BACKGROUND`: `false`
+- String `com.termux.RUN_COMMAND_SESSION_ACTION`: `0` (new session and open
+  the Termux activity)
+
+The regexp captures `plop@test` from `ssh plop@test`, and the query template turns it back
+into the command `ssh plop@test`. Other queries do not show the action.
+
+Before using it:
+
+1. Grant Kvaesitso the **Run commands in Termux environment** permission in Android settings.
+2. Set `allow-external-apps=true` in `~/.termux/termux.properties` in Termux, then restart
+   Termux.
+3. If Android prevents Termux from opening the terminal, also grant Termux the **Draw over other
+   apps** permission.
+
+See the [Termux RUN_COMMAND documentation](https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent)
+for the intent contract and additional troubleshooting.

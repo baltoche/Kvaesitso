@@ -583,27 +583,29 @@ fun CustomizeWebSearch(viewModel: EditSearchActionSheetVM) {
             }
 
             AnimatedVisibility(showAdvanced) {
-                QueryRegexEditor(
-                    regex = (searchAction as CustomWebsearchActionBuilder).queryRegex,
-                    matchMode = (searchAction as CustomWebsearchActionBuilder).queryMatchMode,
-                    onRegexChanged = viewModel::setQueryRegex,
-                    onMatchModeChanged = viewModel::setQueryMatchMode,
-                    isError = viewModel.queryRegexError.value,
-                )
-                ListPreference(
-                    title = stringResource(R.string.websearch_dialog_query_encoding),
-                    items = listOf(
-                        stringResource(id = R.string.websearch_dialog_query_encoding_url) to CustomWebsearchActionBuilder.QueryEncoding.UrlEncode,
-                        stringResource(id = R.string.websearch_dialog_query_encoding_form) to CustomWebsearchActionBuilder.QueryEncoding.FormData,
-                        stringResource(id = R.string.websearch_dialog_query_encoding_none) to CustomWebsearchActionBuilder.QueryEncoding.None,
-                    ),
-                    value = (searchAction as CustomWebsearchActionBuilder).encoding,
-                    onValueChanged = {
-                        viewModel.setQueryEncoding(it)
-                    },
-                    iconPadding = false,
-                    containerColor = Color.Transparent
-                )
+                Column {
+                    QueryRegexEditor(
+                        regex = (searchAction as CustomWebsearchActionBuilder).queryRegex,
+                        matchMode = (searchAction as CustomWebsearchActionBuilder).queryMatchMode,
+                        onRegexChanged = viewModel::setQueryRegex,
+                        onMatchModeChanged = viewModel::setQueryMatchMode,
+                        isError = viewModel.queryRegexError.value,
+                    )
+                    ListPreference(
+                        title = stringResource(R.string.websearch_dialog_query_encoding),
+                        items = listOf(
+                            stringResource(id = R.string.websearch_dialog_query_encoding_url) to CustomWebsearchActionBuilder.QueryEncoding.UrlEncode,
+                            stringResource(id = R.string.websearch_dialog_query_encoding_form) to CustomWebsearchActionBuilder.QueryEncoding.FormData,
+                            stringResource(id = R.string.websearch_dialog_query_encoding_none) to CustomWebsearchActionBuilder.QueryEncoding.None,
+                        ),
+                        value = (searchAction as CustomWebsearchActionBuilder).encoding,
+                        onValueChanged = {
+                            viewModel.setQueryEncoding(it)
+                        },
+                        iconPadding = false,
+                        containerColor = Color.Transparent
+                    )
+                }
             }
         }
     }
@@ -1021,14 +1023,16 @@ fun CustomizeCustomIntent(viewModel: EditSearchActionSheetVM) {
         }
 
         AnimatedVisibility(showAdvanced) {
-            QueryRegexEditor(
-                regex = action.queryRegex,
-                matchMode = action.queryMatchMode,
-                onRegexChanged = viewModel::setQueryRegex,
-                onMatchModeChanged = viewModel::setQueryMatchMode,
-                isError = viewModel.queryRegexError.value,
-            )
-            IntentExtrasEditor(viewModel)
+            Column {
+                QueryRegexEditor(
+                    regex = action.queryRegex,
+                    matchMode = action.queryMatchMode,
+                    onRegexChanged = viewModel::setQueryRegex,
+                    onMatchModeChanged = viewModel::setQueryMatchMode,
+                    isError = viewModel.queryRegexError.value,
+                )
+                IntentExtrasEditor(viewModel)
+            }
         }
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.mm20.launcher2.searchactions.CustomIntentTarget
 import de.mm20.launcher2.searchactions.SearchActionMatchMode
 import de.mm20.launcher2.searchactions.SearchActionQueryMatcher
 import de.mm20.launcher2.searchactions.SearchActionService
@@ -476,6 +477,11 @@ class EditSearchActionSheetVM : ViewModel(), KoinComponent {
 
             else -> action
         }
+    }
+
+    fun setIntentTarget(target: CustomIntentTarget) {
+        val action = searchAction.value as? CustomIntentActionBuilder ?: return
+        searchAction.value = action.copy(target = target)
     }
 
     fun setIntentAction(action: String) {

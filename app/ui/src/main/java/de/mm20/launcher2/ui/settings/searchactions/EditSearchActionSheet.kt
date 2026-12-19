@@ -88,6 +88,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.mm20.launcher2.searchactions.CustomIntentTarget
 import de.mm20.launcher2.searchactions.SearchActionMatchMode
 import de.mm20.launcher2.searchactions.actions.SearchActionIcon
 import de.mm20.launcher2.searchactions.builders.AppSearchActionBuilder
@@ -928,6 +929,17 @@ fun CustomizeCustomIntent(viewModel: EditSearchActionSheetVM) {
             style = MaterialTheme.typography.titleSmall,
         )
 
+        ListPreference(
+            title = "Intent target",
+            items = listOf(
+                "Activity (startActivity)" to CustomIntentTarget.Activity,
+                "Service (startService)" to CustomIntentTarget.Service,
+            ),
+            value = action.target,
+            onValueChanged = viewModel::setIntentTarget,
+            iconPadding = false,
+            containerColor = Color.Transparent,
+        )
 
         OutlinedTextField(
             modifier = Modifier

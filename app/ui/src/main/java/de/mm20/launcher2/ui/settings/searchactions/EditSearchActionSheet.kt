@@ -88,6 +88,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.mm20.launcher2.searchactions.SearchActionMatchMode
 import de.mm20.launcher2.searchactions.actions.SearchActionIcon
 import de.mm20.launcher2.searchactions.builders.AppSearchActionBuilder
 import de.mm20.launcher2.searchactions.builders.CustomIntentActionBuilder
@@ -569,7 +570,7 @@ fun CustomizeWebSearch(viewModel: EditSearchActionSheetVM) {
             )
 
             var showAdvanced by remember {
-                mutableStateOf(false)
+                mutableStateOf((searchAction as CustomWebsearchActionBuilder).queryRegex != null)
             }
 
             AnimatedVisibility(!showAdvanced) {
@@ -581,6 +582,13 @@ fun CustomizeWebSearch(viewModel: EditSearchActionSheetVM) {
             }
 
             AnimatedVisibility(showAdvanced) {
+                QueryRegexEditor(
+                    regex = (searchAction as CustomWebsearchActionBuilder).queryRegex,
+                    matchMode = (searchAction as CustomWebsearchActionBuilder).queryMatchMode,
+                    onRegexChanged = viewModel::setQueryRegex,
+                    onMatchModeChanged = viewModel::setQueryMatchMode,
+                    isError = viewModel.queryRegexError.value,
+                )
                 ListPreference(
                     title = stringResource(R.string.websearch_dialog_query_encoding),
                     items = listOf(
@@ -596,6 +604,47 @@ fun CustomizeWebSearch(viewModel: EditSearchActionSheetVM) {
                     containerColor = Color.Transparent
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun QueryRegexEditor(
+    regex: String?,
+    matchMode: SearchActionMatchMode,
+    onRegexChanged: (String) -> Unit,
+    onMatchModeChanged: (SearchActionMatchMode) -> Unit,
+    isError: Boolean,
+) {
+    Column(modifier = Modifier.padding(top = 16.dp)) {
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = regex ?: "",
+            onValueChange = onRegexChanged,
+            label = { Text(stringResource(R.string.search_action_query_regex)) },
+            supportingText = {
+                Text(
+                    stringResource(
+                        if (isError) R.string.search_action_query_regex_error
+                        else R.string.search_action_query_regex_hint
+                    )
+                )
+            },
+            singleLine = true,
+            isError = isError,
+        )
+        AnimatedVisibility(!regex.isNullOrBlank()) {
+            ListPreference(
+                title = stringResource(R.string.search_action_match_mode),
+                items = listOf(
+                    stringResource(R.string.search_action_match_mode_entire) to SearchActionMatchMode.Entire,
+                    stringResource(R.string.search_action_match_mode_partial) to SearchActionMatchMode.Partial,
+                ),
+                value = matchMode,
+                onValueChanged = onMatchModeChanged,
+                iconPadding = false,
+                containerColor = Color.Transparent,
+            )
         }
     }
 }
@@ -948,7 +997,7 @@ fun CustomizeCustomIntent(viewModel: EditSearchActionSheetVM) {
 
 
         var showAdvanced by remember {
-            mutableStateOf(false)
+            mutableStateOf(action.queryRegex != null)
         }
 
         AnimatedVisibility(!showAdvanced) {
@@ -960,6 +1009,13 @@ fun CustomizeCustomIntent(viewModel: EditSearchActionSheetVM) {
         }
 
         AnimatedVisibility(showAdvanced) {
+            QueryRegexEditor(
+                regex = action.queryRegex,
+                matchMode = action.queryMatchMode,
+                onRegexChanged = viewModel::setQueryRegex,
+                onMatchModeChanged = viewModel::setQueryMatchMode,
+                isError = viewModel.queryRegexError.value,
+            )
             IntentExtrasEditor(viewModel)
         }
     }

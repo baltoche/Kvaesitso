@@ -85,6 +85,34 @@ queries are encoded incorrectly, you can try to change this setting.
   percent encoding should cover all cases where this encoding was appropriate.
 - **None**: do not encode the query at all
 
+## Query filtering and capture groups
+
+Web search and custom intent actions support an optional regular expression in their advanced
+settings.
+
+- **Entire query** requires the regexp to match the whole query.
+- **Part of the query** uses the first match inside the query.
+- If the regexp does not match, the action is not shown.
+- If the regexp is empty, the action keeps its previous behavior.
+
+The existing `${1}` placeholder always represents the full query. Capture groups use separate
+placeholders:
+
+- `${g0}`: the complete regexp match.
+- `${g1}`, `${g2}`, ...: capture groups.
+
+Using no capture placeholder makes the regexp a simple visibility filter. Using one or more capture
+placeholders also extracts parts of the query.
+
+For example, with the regexp `^todo\s+(.+)$` in **Entire query** mode and the URL template
+`https://example.com/search?q=${g1}`, typing `todo write tests` opens
+`https://example.com/search?q=write%20tests` with the default query encoding. Other queries do not
+show the action.
+
+For custom intents, capture placeholders can be used in the query template. If the query template is
+empty, the full query is used. Invalid regular expressions and references to nonexistent capture
+groups are rejected in the editor.
+
 ## App search
 
 > [!INFO]

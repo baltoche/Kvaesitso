@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.mm20.launcher2.searchactions.SearchActionMatchMode
+import de.mm20.launcher2.searchactions.SearchActionQueryMatcher
 import de.mm20.launcher2.searchactions.SearchActionService
 import de.mm20.launcher2.searchactions.actions.SearchActionIcon
 import de.mm20.launcher2.searchactions.builders.AppSearchActionBuilder
@@ -37,6 +39,17 @@ class EditSearchActionSheetVM : ViewModel(), KoinComponent {
     val createNew = mutableStateOf(false)
 
     val searchAction = mutableStateOf<CustomizableSearchActionBuilder?>(null)
+    val queryRegexError = derivedStateOf {
+        when (val action = searchAction.value) {
+            is CustomWebsearchActionBuilder ->
+                !SearchActionQueryMatcher.isValid(action.queryRegex, action.urlTemplate)
+
+            is CustomIntentActionBuilder ->
+                !SearchActionQueryMatcher.isValid(action.queryRegex, action.queryTemplate)
+
+            else -> false
+        }
+    }
 
     fun init(searchAction: CustomizableSearchActionBuilder?) {
         initialCustomIcon = searchAction?.customIcon
@@ -189,14 +202,19 @@ class EditSearchActionSheetVM : ViewModel(), KoinComponent {
         val action = searchAction.value ?: return false
 
         if (action is CustomWebsearchActionBuilder) {
-            val valid = action.urlTemplate.contains("\${1}")
-            invalidWebsearchUrl.value = if (valid) null else action.urlTemplate
-            return valid
+            val hasPlaceholder = action.urlTemplate.contains("\${1}") ||
+                    SearchActionQueryMatcher.hasGroupPlaceholders(action.urlTemplate)
+            invalidWebsearchUrl.value = if (hasPlaceholder) null else action.urlTemplate
+            return hasPlaceholder && !queryRegexError.value
         }
         if (action is CustomIntentActionBuilder) {
-            customIntentTemplateError.value = !(action.queryTemplate.isNullOrEmpty() || action.queryTemplate!!.contains("\${1}"))
+            val template = action.queryTemplate
+            val validTemplate = template.isNullOrEmpty() ||
+                    template.contains("\${1}") ||
+                    SearchActionQueryMatcher.hasGroupPlaceholders(template)
+            customIntentTemplateError.value = !validTemplate
             customIntentKeyError.value = action.queryKey != null && action.queryKey!!.isEmpty()
-            return !customIntentTemplateError.value && !customIntentKeyError.value
+            return validTemplate && !customIntentKeyError.value && !queryRegexError.value
         }
         return true
     }
@@ -581,6 +599,36 @@ class EditSearchActionSheetVM : ViewModel(), KoinComponent {
         searchAction.value = when (action) {
             is CustomIntentActionBuilder -> action.copy(
                 queryTemplate = template.takeIf { it.isNotEmpty() },
+            )
+
+            else -> action
+        }
+    }
+
+    fun setQueryRegex(regex: String) {
+        val action = searchAction.value ?: return
+        searchAction.value = when (action) {
+            is CustomWebsearchActionBuilder -> action.copy(
+                queryRegex = regex.takeIf { it.isNotBlank() },
+            )
+
+            is CustomIntentActionBuilder -> action.copy(
+                queryRegex = regex.takeIf { it.isNotBlank() },
+            )
+
+            else -> action
+        }
+    }
+
+    fun setQueryMatchMode(mode: SearchActionMatchMode) {
+        val action = searchAction.value ?: return
+        searchAction.value = when (action) {
+            is CustomWebsearchActionBuilder -> action.copy(
+                queryMatchMode = mode,
+            )
+
+            is CustomIntentActionBuilder -> action.copy(
+                queryMatchMode = mode,
             )
 
             else -> action

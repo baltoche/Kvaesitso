@@ -13,6 +13,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      release_tag: ${{ steps.versions.outputs.release_tag }}
     steps:
       - uses: actions/checkout@v7
 
@@ -25,6 +27,16 @@ jobs:
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
+
+      - name: Set CI build versions
+        id: versions
+        run: |
+          BASE_VERSION=$(sed -n 's/^[[:space:]]*val baseVersionName = "\([^"]*\)".*/\1/p' app/app/build.gradle.kts)
+          VERSION_CODE=$(( $(date +%Y%m%d) * 100 + GITHUB_RUN_NUMBER ))
+          VERSION_NAME="$BASE_VERSION-ci.$GITHUB_RUN_NUMBER"
+          echo "VERSION_CODE_OVERRIDE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "VERSION_NAME_OVERRIDE=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "release_tag=v$VERSION_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Build debug APK
         run: ./gradlew assembleDefaultDebug --stacktrace
@@ -79,3 +91,29 @@ jobs:
       - name: Fail if unit tests failed
         if: steps.unit_tests.outcome == 'failure'
         run: exit 1
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download debug APK
+        uses: actions/download-artifact@v7
+        with:
+          name: kvaesitso-default-debug
+          path: release
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+        run: |
+          mv release/app-default-debug.apk release/kvaesitso-default-debug.apk
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release/kvaesitso-default-debug.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$RELEASE_TAG" release/kvaesitso-default-debug.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Kvaesitso $RELEASE_TAG" --notes "Debug APK built from $GITHUB_SHA."
+          fi

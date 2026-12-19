@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+val baseVersionName = "1.42.1"
+
 android {
     androidResources {
         generateLocaleConfig = true
@@ -34,7 +36,7 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = System.getenv("VERSION_CODE_OVERRIDE")?.toIntOrNull() ?: 2026120900
-        versionName = "1.42.1"
+        versionName = System.getenv("VERSION_NAME_OVERRIDE") ?: baseVersionName
         signingConfig = signingConfigs.getByName("debug")
     }
 

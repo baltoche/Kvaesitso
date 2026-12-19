@@ -225,6 +225,12 @@
     <string name="websearch_dialog_query_encoding_url">Percent-encoding</string>
     <string name="websearch_dialog_query_encoding_form">application/x-www-form-urlencoded</string>
     <string name="websearch_dialog_query_encoding_none">None</string>
+    <string name="search_action_query_regex">Query regular expression (optional)</string>
+    <string name="search_action_query_regex_hint">Only show this action when the query matches. In the template, use ${g0} for the full match and ${g1}, ${g2}… for capture groups. ${1} always means the full query.</string>
+    <string name="search_action_query_regex_error">Invalid regular expression or capture group placeholder</string>
+    <string name="search_action_match_mode">Regexp matching</string>
+    <string name="search_action_match_mode_entire">Entire query</string>
+    <string name="search_action_match_mode_partial">Part of the query</string>
     <string name="menu_edit_widgets">Edit widgets</string>
     <string name="widget_name_weather">Weather</string>
     <string name="widget_name_calendar">Calendar</string>

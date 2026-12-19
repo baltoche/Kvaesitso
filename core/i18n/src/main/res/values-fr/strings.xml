@@ -392,6 +392,12 @@
     <string name="websearch_dialog_query_encoding_url">Encodage-pourcent</string>
     <string name="websearch_dialog_query_encoding_form">application/x-www-form-urlencoded</string>
     <string name="websearch_dialog_query_encoding_none">Aucun</string>
+    <string name="search_action_query_regex">Expression régulière de la requête (facultative)</string>
+    <string name="search_action_query_regex_hint">Affiche cette action uniquement si la requête correspond. Dans le modèle, ${g0} représente la correspondance complète et ${g1}, ${g2}… les groupes capturés. ${1} représente toujours la requête complète.</string>
+    <string name="search_action_query_regex_error">Expression régulière ou groupe de capture invalide</string>
+    <string name="search_action_match_mode">Correspondance de la regexp</string>
+    <string name="search_action_match_mode_entire">Toute la requête</string>
+    <string name="search_action_match_mode_partial">Une partie de la requête</string>
     <string name="preference_category_favorites_frequently_used">Fréquemment utilisés</string>
     <string name="preference_edit_favorites_summary">Changer l\'ordre des éléments épinglés</string>
     <string name="preference_favorites_frequently_used_summary">Afficher les éléments fréquemment utilisés dans les favoris</string>

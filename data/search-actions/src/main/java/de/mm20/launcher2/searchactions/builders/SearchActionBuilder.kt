@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import de.mm20.launcher2.database.entities.SearchActionEntity
 import de.mm20.launcher2.ktx.jsonObjectOf
+import de.mm20.launcher2.searchactions.SearchActionMatchMode
 import de.mm20.launcher2.searchactions.TextClassificationResult
 import de.mm20.launcher2.searchactions.actions.SearchAction
 import de.mm20.launcher2.searchactions.actions.SearchActionIcon
@@ -38,7 +39,9 @@ interface SearchActionBuilder {
                         iconColor = entity.color ?: 0,
                         icon = SearchActionIcon.fromInt(entity.icon),
                         customIcon = entity.customIcon,
-                        encoding = CustomWebsearchActionBuilder.QueryEncoding.fromInt(options?.optInt("encoding"))
+                        encoding = CustomWebsearchActionBuilder.QueryEncoding.fromInt(options?.optInt("encoding")),
+                        queryRegex = options?.optString("regex")?.takeIf { it.isNotBlank() },
+                        queryMatchMode = SearchActionMatchMode.fromInt(options?.optInt("matchMode")),
                     )
                 }
                 "app" -> {
@@ -58,7 +61,9 @@ interface SearchActionBuilder {
                         icon = SearchActionIcon.fromInt(entity.icon),
                         customIcon = entity.customIcon,
                         queryKey = options?.optString("extra")?.takeIf { it.isNotBlank() },
-                        queryTemplate = options?.optString("template")?.takeIf { it.isNotBlank() }
+                        queryTemplate = options?.optString("template")?.takeIf { it.isNotBlank() },
+                        queryRegex = options?.optString("regex")?.takeIf { it.isNotBlank() },
+                        queryMatchMode = SearchActionMatchMode.fromInt(options?.optInt("matchMode")),
                     )
                 }
                 "call" -> return CallActionBuilder(context)
@@ -86,7 +91,9 @@ interface SearchActionBuilder {
                     icon = builder.icon.toInt(),
                     customIcon = builder.customIcon,
                     options = jsonObjectOf(
-                        "encoding" to builder.encoding.toInt()
+                        "encoding" to builder.encoding.toInt(),
+                        "regex" to builder.queryRegex,
+                        "matchMode" to builder.queryMatchMode.toInt(),
                     ).toString()
                 )
                 is AppSearchActionBuilder -> SearchActionEntity(
@@ -110,6 +117,8 @@ interface SearchActionBuilder {
                     options = jsonObjectOf(
                         "extra" to builder.queryKey,
                         "template" to builder.queryTemplate,
+                        "regex" to builder.queryRegex,
+                        "matchMode" to builder.queryMatchMode.toInt(),
                     ).toString()
                 )
                 else -> SearchActionEntity(

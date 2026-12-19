@@ -2,6 +2,8 @@ package de.mm20.launcher2.searchactions.builders
 
 import android.content.Context
 import android.content.Intent
+import de.mm20.launcher2.searchactions.SearchActionMatchMode
+import de.mm20.launcher2.searchactions.SearchActionQueryMatcher
 import de.mm20.launcher2.searchactions.TextClassificationResult
 import de.mm20.launcher2.searchactions.actions.CustomIntentAction
 import de.mm20.launcher2.searchactions.actions.SearchAction
@@ -18,13 +20,39 @@ data class CustomIntentActionBuilder(
     override val icon: SearchActionIcon = SearchActionIcon.Custom,
     override val iconColor: Int = 1,
     override val customIcon: String? = null,
+    val queryRegex: String? = null,
+    val queryMatchMode: SearchActionMatchMode = SearchActionMatchMode.Entire,
 ) : CustomizableSearchActionBuilder {
     override val key: String
-        get() = "intent://${baseIntent.toUri(0)}"
+        get() = buildString {
+            append("intent://").append(baseIntent.toUri(0))
+            if (!queryRegex.isNullOrBlank()) {
+                append("|regex=").append(queryRegex)
+                append("|mode=").append(queryMatchMode.toInt())
+            }
+        }
 
-    override fun build(context: Context, classifiedQuery: TextClassificationResult): SearchAction {
+    override fun build(context: Context, classifiedQuery: TextClassificationResult): SearchAction? {
+        val query = classifiedQuery.text
+        val hasRegex = !queryRegex.isNullOrBlank()
+        val match = SearchActionQueryMatcher.match(query, queryRegex, queryMatchMode)
+        if (hasRegex && match == null) return null
+
+        val resolvedQuery = if (queryTemplate.isNullOrBlank()) {
+            query
+        } else {
+            SearchActionQueryMatcher.resolve(queryTemplate, query, match) ?: return null
+        }
+
         return CustomIntentAction(
-            label, classifiedQuery.text, queryKey, queryTemplate, baseIntent, icon, iconColor, customIcon
+            label,
+            resolvedQuery,
+            queryKey,
+            null,
+            baseIntent,
+            icon,
+            iconColor,
+            customIcon,
         )
     }
 }

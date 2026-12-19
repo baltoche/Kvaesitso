@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import de.mm20.launcher2.database.entities.SearchActionEntity
 import de.mm20.launcher2.ktx.jsonObjectOf
+import de.mm20.launcher2.searchactions.CustomIntentTarget
 import de.mm20.launcher2.searchactions.SearchActionMatchMode
 import de.mm20.launcher2.searchactions.TextClassificationResult
 import de.mm20.launcher2.searchactions.actions.SearchAction
@@ -64,6 +65,7 @@ interface SearchActionBuilder {
                         queryTemplate = options?.optString("template")?.takeIf { it.isNotBlank() },
                         queryRegex = options?.optString("regex")?.takeIf { it.isNotBlank() },
                         queryMatchMode = SearchActionMatchMode.fromInt(options?.optInt("matchMode")),
+                        target = CustomIntentTarget.fromInt(options?.optInt("target")),
                     )
                 }
                 "call" -> return CallActionBuilder(context)
@@ -119,6 +121,7 @@ interface SearchActionBuilder {
                         "template" to builder.queryTemplate,
                         "regex" to builder.queryRegex,
                         "matchMode" to builder.queryMatchMode.toInt(),
+                        "target" to builder.target.toInt(),
                     ).toString()
                 )
                 else -> SearchActionEntity(

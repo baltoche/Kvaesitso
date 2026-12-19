@@ -2,6 +2,7 @@ package de.mm20.launcher2.searchactions.builders
 
 import android.content.Context
 import android.content.Intent
+import de.mm20.launcher2.searchactions.CustomIntentTarget
 import de.mm20.launcher2.searchactions.SearchActionMatchMode
 import de.mm20.launcher2.searchactions.SearchActionQueryMatcher
 import de.mm20.launcher2.searchactions.TextClassificationResult
@@ -22,10 +23,14 @@ data class CustomIntentActionBuilder(
     override val customIcon: String? = null,
     val queryRegex: String? = null,
     val queryMatchMode: SearchActionMatchMode = SearchActionMatchMode.Entire,
+    val target: CustomIntentTarget = CustomIntentTarget.Activity,
 ) : CustomizableSearchActionBuilder {
     override val key: String
         get() = buildString {
             append("intent://").append(baseIntent.toUri(0))
+            if (target == CustomIntentTarget.Service) {
+                append("|target=1")
+            }
             if (!queryRegex.isNullOrBlank()) {
                 append("|regex=").append(queryRegex)
                 append("|mode=").append(queryMatchMode.toInt())
@@ -53,6 +58,7 @@ data class CustomIntentActionBuilder(
             icon,
             iconColor,
             customIcon,
+            target,
         )
     }
 }

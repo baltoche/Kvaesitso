@@ -29,3 +29,15 @@ fun Context.tryStartActivity(intent: Intent, bundle: Bundle? = null): Boolean {
         false
     }
 }
+
+fun Context.tryStartService(intent: Intent): Boolean {
+    return try {
+        startService(intent) != null
+    } catch (e: ActivityNotFoundException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    } catch (e: IllegalStateException) {
+        false
+    }
+}

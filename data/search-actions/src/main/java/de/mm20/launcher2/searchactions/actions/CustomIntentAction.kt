@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
 import de.mm20.launcher2.ktx.tryStartActivity
+import de.mm20.launcher2.ktx.tryStartService
+import de.mm20.launcher2.searchactions.CustomIntentTarget
 
 class CustomIntentAction(
     override val label: String,
@@ -14,6 +16,7 @@ class CustomIntentAction(
     override val icon: SearchActionIcon = SearchActionIcon.Custom,
     override val iconColor: Int = 1,
     override val customIcon: String? = null,
+    private val target: CustomIntentTarget = CustomIntentTarget.Activity,
 ) : SearchAction {
     override fun start(context: Context) {
         val query = if (queryTemplate.isNullOrBlank()) {
@@ -29,7 +32,12 @@ class CustomIntentAction(
                 it.putExtra(queryKey, query)
             }
         }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.tryStartActivity(intent)
+        when (target) {
+            CustomIntentTarget.Activity -> {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.tryStartActivity(intent)
+            }
+            CustomIntentTarget.Service -> context.tryStartService(intent)
+        }
     }
 }

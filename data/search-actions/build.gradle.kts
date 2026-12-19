@@ -57,4 +57,5 @@ dependencies {
     implementation(project(":core:crashreporter"))
 
     testImplementation(libs.bundles.tests)
+    testImplementation(libs.robolectric)
 }

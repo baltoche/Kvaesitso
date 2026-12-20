@@ -5,7 +5,11 @@ import android.content.Intent
 import androidx.room3.Room
 import de.mm20.launcher2.database.AppDatabase
 import de.mm20.launcher2.searchactions.builders.CustomIntentActionBuilder
+import de.mm20.launcher2.searchactions.builders.CustomWebsearchActionBuilder
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -51,6 +55,26 @@ class SearchActionRepositoryTest {
 
         assertEquals(1, actions.size)
         assertEquals("SSH", actions.single().label)
+    }
+
+    @Test
+    fun concurrentUpdatesDoNotLoseActions() = runBlocking {
+        val updates = (0 until 8).map { index ->
+            async(Dispatchers.Default) {
+                repository.updateSearchActionBuilders { current ->
+                    current + CustomWebsearchActionBuilder(
+                        label = "Action $index",
+                        urlTemplate = "https://example.org/$index?q=\${1}",
+                    )
+                }
+            }
+        }
+
+        updates.awaitAll()
+
+        val actions = repository.getSearchActionBuilders().first()
+        assertEquals(8, actions.size)
+        assertEquals((0 until 8).map { "Action $it" }.toSet(), actions.map { it.label }.toSet())
     }
 
     @Test

@@ -94,95 +94,100 @@ internal class SearchActionRepositoryImpl(
         }
     }
 
-    override suspend fun backup(toDir: File) = withContext(Dispatchers.IO) {
-        val dao = database.backupDao()
-        var page = 0
-        var iconCounter = 0
-        do {
-            val websearches = dao.exportSearchActions(limit = 100, offset = page * 100)
-            val jsonArray = JSONArray()
-            for (websearch in websearches) {
-                var customIcon = websearch.customIcon
-                if (customIcon != null) {
-                    val fileName = "asset.searchaction.${iconCounter.toString().padStart(4, '0')}"
-                    val iconAssetFile = File(toDir, fileName)
-                    File(customIcon).inputStream().use { inStream ->
-                        iconAssetFile.outputStream().use { outStream ->
-                            inStream.copyTo(outStream)
-                        }
-                    }
-                    customIcon = fileName
-
-                    iconCounter++
-                }
-                jsonArray.put(
-                    jsonObjectOf(
-                        "color" to websearch.color,
-                        "label" to websearch.label,
-                        "data" to websearch.data,
-                        "icon" to websearch.icon,
-                        "customIcon" to customIcon,
-                        "options" to websearch.options,
-                        "position" to websearch.position,
-                        "type" to websearch.type,
-                    )
-                )
-            }
-
-            val file = File(toDir, "searchactions.${page.toString().padStart(4, '0')}")
-            file.bufferedWriter().use {
-                it.write(jsonArray.toString())
-            }
-            page++
-        } while (websearches.size == 100)
-    }
-
-    override suspend fun restore(fromDir: File) = withContext(Dispatchers.IO) {
-        val dao = database.backupDao()
-        dao.wipeSearchActions()
-
-        val files =
-            fromDir.listFiles { _, name -> name.startsWith("searchactions.") } ?: return@withContext
-
-        for (file in files) {
-            val searchActions = mutableListOf<SearchActionEntity>()
-            try {
-                val jsonArray = JSONArray(file.readText())
-
-                for (i in 0 until jsonArray.length()) {
-                    val json = jsonArray.getJSONObject(i)
-
-                    val customIcon = json.optString("customIcon").takeIf { it.isNotEmpty() }
-
-                    var iconFile: File? = null
-
+    override suspend fun backup(toDir: File) = writeMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val dao = database.backupDao()
+            var page = 0
+            var iconCounter = 0
+            do {
+                val websearches = dao.exportSearchActions(limit = 100, offset = page * 100)
+                val jsonArray = JSONArray()
+                for (websearch in websearches) {
+                    var customIcon = websearch.customIcon
                     if (customIcon != null) {
-                        val asset = File(fromDir, customIcon)
-                        iconFile = File(context.filesDir, UUID.randomUUID().toString())
-                        asset.inputStream().use { inStream ->
-                            iconFile.outputStream().use { outStream ->
+                        val fileName = "asset.searchaction.${iconCounter.toString().padStart(4, '0')}"
+                        val iconAssetFile = File(toDir, fileName)
+                        File(customIcon).inputStream().use { inStream ->
+                            iconAssetFile.outputStream().use { outStream ->
                                 inStream.copyTo(outStream)
                             }
                         }
-                    }
+                        customIcon = fileName
 
-                    val entity = SearchActionEntity(
-                        position = json.getInt("position"),
-                        data = json.optString("data").takeIf { it.isNotEmpty() },
-                        color = json.optInt("color", 0),
-                        label = json.optString("label").takeIf { it.isNotEmpty() },
-                        icon = json.optInt("icon", 0),
-                        customIcon = iconFile?.absolutePath,
-                        options = json.optString("options").takeIf { it.isNotEmpty() },
-                        type = json.getString("type"),
+                        iconCounter++
+                    }
+                    jsonArray.put(
+                        jsonObjectOf(
+                            "color" to websearch.color,
+                            "label" to websearch.label,
+                            "data" to websearch.data,
+                            "icon" to websearch.icon,
+                            "customIcon" to customIcon,
+                            "options" to websearch.options,
+                            "position" to websearch.position,
+                            "type" to websearch.type,
+                        )
                     )
-                    searchActions.add(entity)
                 }
 
-                dao.importSearchActions(searchActions)
+                val file = File(toDir, "searchactions.${page.toString().padStart(4, '0')}")
+                file.bufferedWriter().use {
+                    it.write(jsonArray.toString())
+                }
+                page++
+            } while (websearches.size == 100)
+        }
+    }
 
-            } catch (e: JSONException) {
-                CrashReporter.logException(e)
+    override suspend fun restore(fromDir: File) = writeMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val dao = database.backupDao()
+            dao.wipeSearchActions()
+
+            val files =
+                fromDir.listFiles { _, name -> name.startsWith("searchactions.") }
+                    ?: return@withContext
+
+            for (file in files) {
+                val searchActions = mutableListOf<SearchActionEntity>()
+                try {
+                    val jsonArray = JSONArray(file.readText())
+
+                    for (i in 0 until jsonArray.length()) {
+                        val json = jsonArray.getJSONObject(i)
+
+                        val customIcon = json.optString("customIcon").takeIf { it.isNotEmpty() }
+
+                        var iconFile: File? = null
+
+                        if (customIcon != null) {
+                            val asset = File(fromDir, customIcon)
+                            iconFile = File(context.filesDir, UUID.randomUUID().toString())
+                            asset.inputStream().use { inStream ->
+                                iconFile.outputStream().use { outStream ->
+                                    inStream.copyTo(outStream)
+                                }
+                            }
+                        }
+
+                        val entity = SearchActionEntity(
+                            position = json.getInt("position"),
+                            data = json.optString("data").takeIf { it.isNotEmpty() },
+                            color = json.optInt("color", 0),
+                            label = json.optString("label").takeIf { it.isNotEmpty() },
+                            icon = json.optInt("icon", 0),
+                            customIcon = iconFile?.absolutePath,
+                            options = json.optString("options").takeIf { it.isNotEmpty() },
+                            type = json.getString("type"),
+                        )
+                        searchActions.add(entity)
+                    }
+
+                    dao.importSearchActions(searchActions)
+
+                } catch (e: JSONException) {
+                    CrashReporter.logException(e)
+                }
             }
         }
     }

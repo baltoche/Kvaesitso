@@ -18,12 +18,12 @@ import de.mm20.launcher2.searchactions.builders.SetAlarmActionBuilder
 import de.mm20.launcher2.searchactions.builders.ShareActionBuilder
 import de.mm20.launcher2.searchactions.builders.TimerActionBuilder
 import de.mm20.launcher2.searchactions.builders.WebsearchActionBuilder
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
@@ -34,7 +34,10 @@ interface SearchActionRepository : Backupable {
     fun getSearchActionBuilders(): Flow<List<SearchActionBuilder>>
     fun getBuiltinSearchActionBuilders(): List<SearchActionBuilder>
 
-    fun saveSearchActionBuilders(builders: List<SearchActionBuilder>)
+    suspend fun saveSearchActionBuilders(builders: List<SearchActionBuilder>)
+    suspend fun updateSearchActionBuilders(
+        transform: (List<SearchActionBuilder>) -> List<SearchActionBuilder>,
+    )
 }
 
 internal class SearchActionRepositoryImpl(
@@ -42,7 +45,8 @@ internal class SearchActionRepositoryImpl(
     private val database: AppDatabase
 ) : SearchActionRepository {
 
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val writeMutex = Mutex()
+
     override fun getSearchActionBuilders(): Flow<List<SearchActionBuilder>> {
         val dao = database.searchActionDao()
         return dao.getSearchActions()
@@ -66,8 +70,23 @@ internal class SearchActionRepositoryImpl(
         return allActions
     }
 
-    override fun saveSearchActionBuilders(builders: List<SearchActionBuilder>) {
-        scope.launch {
+    override suspend fun saveSearchActionBuilders(builders: List<SearchActionBuilder>) {
+        writeMutex.withLock {
+            writeBuilders(builders)
+        }
+    }
+
+    override suspend fun updateSearchActionBuilders(
+        transform: (List<SearchActionBuilder>) -> List<SearchActionBuilder>,
+    ) {
+        writeMutex.withLock {
+            val current = getSearchActionBuilders().first()
+            writeBuilders(transform(current))
+        }
+    }
+
+    private suspend fun writeBuilders(builders: List<SearchActionBuilder>) {
+        withContext(Dispatchers.IO) {
             val dao = database.searchActionDao()
             dao.replaceAll(
                 builders.mapIndexed { i, it -> SearchActionBuilder.toDatabaseEntity(it, i) }

@@ -46,7 +46,10 @@ interface SearchActionService {
     fun getSearchActionBuilders(): Flow<List<SearchActionBuilder>>
     fun getDisabledActionBuilders(): Flow<List<SearchActionBuilder>>
 
-    fun saveSearchActionBuilders(builders: List<SearchActionBuilder>)
+    suspend fun saveSearchActionBuilders(builders: List<SearchActionBuilder>)
+    suspend fun updateSearchActionBuilders(
+        transform: (List<SearchActionBuilder>) -> List<SearchActionBuilder>,
+    )
 
     suspend fun importWebsearch(url: String, iconSize: Int): CustomWebsearchActionBuilder?
 
@@ -105,8 +108,14 @@ internal class SearchActionServiceImpl(
         }
     }
 
-    override fun saveSearchActionBuilders(builders: List<SearchActionBuilder>) {
+    override suspend fun saveSearchActionBuilders(builders: List<SearchActionBuilder>) {
         repository.saveSearchActionBuilders(builders)
+    }
+
+    override suspend fun updateSearchActionBuilders(
+        transform: (List<SearchActionBuilder>) -> List<SearchActionBuilder>,
+    ) {
+        repository.updateSearchActionBuilders(transform)
     }
 
     override suspend fun importWebsearch(url: String, iconSize: Int): CustomWebsearchActionBuilder? =

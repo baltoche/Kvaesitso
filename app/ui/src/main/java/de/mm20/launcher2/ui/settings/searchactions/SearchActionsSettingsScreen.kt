@@ -334,22 +334,17 @@ fun SearchActionsSettingsScreen() {
 
     val editAction by viewModel.showEditDialogFor
     val createAction by viewModel.showCreateDialog
+    val initialAction = editAction
 
     EditSearchActionSheet(
-        expanded = createAction,
-        initialSearchAction = null,
+        expanded = createAction || initialAction != null,
+        initialSearchAction = initialAction,
         onSave = {
-            viewModel.addAction(it)
-        },
-        onDismiss = {
-            viewModel.dismissDialogs()
-        }
-    )
-    EditSearchActionSheet(
-        expanded = editAction != null,
-        initialSearchAction = editAction,
-        onSave = {
-            viewModel.updateAction(editAction!!, it)
+            if (initialAction != null) {
+                viewModel.updateAction(initialAction, it)
+            } else {
+                viewModel.addAction(it)
+            }
         },
         onDismiss = {
             viewModel.dismissDialogs()

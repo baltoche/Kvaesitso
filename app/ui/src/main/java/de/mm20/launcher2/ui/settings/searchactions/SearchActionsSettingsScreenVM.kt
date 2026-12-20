@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -26,39 +27,52 @@ class SearchActionsSettingsScreenVM : ViewModel(), KoinComponent {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
 
     fun addAction(searchAction: SearchActionBuilder) {
-        val actions =
-            searchActions.value?.filter { it.key != searchAction.key }?.plus(searchAction) ?: return
-        searchActionService.saveSearchActionBuilders(actions)
-        showCreateDialog.value = false
+        viewModelScope.launch {
+            searchActionService.updateSearchActionBuilders { actions ->
+                actions.filter { it.key != searchAction.key } + searchAction
+            }
+            showCreateDialog.value = false
+        }
     }
 
     fun removeAction(searchAction: SearchActionBuilder) {
-        val actions = searchActions.value?.filter { it.key != searchAction.key } ?: return
-        searchActionService.saveSearchActionBuilders(actions)
-        showEditDialogFor.value = null
-        if(searchAction is CustomizableSearchActionBuilder && searchAction.customIcon != null) {
-            viewModelScope.launch(Dispatchers.IO) {
-                File(searchAction.customIcon).delete()
+        viewModelScope.launch {
+            searchActionService.updateSearchActionBuilders { actions ->
+                actions.filter { it.key != searchAction.key }
+            }
+            showEditDialogFor.value = null
+            if (searchAction is CustomizableSearchActionBuilder && searchAction.customIcon != null) {
+                withContext(Dispatchers.IO) {
+                    File(searchAction.customIcon).delete()
+                }
             }
         }
     }
 
     fun updateAction(old: SearchActionBuilder, new: SearchActionBuilder) {
-        val actions =
-            searchActions.value
-                ?.mapNotNull { if (it.key == old.key) new else if (it.key == new.key) null else it }
-                ?: return
-        searchActionService.saveSearchActionBuilders(actions)
-        showEditDialogFor.value = null
+        viewModelScope.launch {
+            searchActionService.updateSearchActionBuilders { actions ->
+                replaceAction(actions, old, new)
+            }
+            showEditDialogFor.value = null
+        }
     }
 
     fun moveItem(fromIndex: Int, toIndex: Int) {
-        val actions = searchActions.value?.toMutableList() ?: return
-        if (fromIndex > actions.lastIndex || fromIndex < 0) return
-        if (toIndex > actions.lastIndex || toIndex < 0) return
-        val item = actions.removeAt(fromIndex)
-        actions.add(toIndex, item)
-        searchActionService.saveSearchActionBuilders(actions)
+        val current = searchActions.value
+        if (fromIndex !in current.indices || toIndex !in current.indices) return
+
+        viewModelScope.launch {
+            searchActionService.updateSearchActionBuilders { actions ->
+                if (fromIndex !in actions.indices || toIndex !in actions.indices) {
+                    return@updateSearchActionBuilders actions
+                }
+                actions.toMutableList().apply {
+                    val item = removeAt(fromIndex)
+                    add(toIndex, item)
+                }
+            }
+        }
     }
 
     val showEditDialogFor = mutableStateOf<CustomizableSearchActionBuilder?>(null)
@@ -76,4 +90,28 @@ class SearchActionsSettingsScreenVM : ViewModel(), KoinComponent {
         showCreateDialog.value = false
         showEditDialogFor.value = null
     }
+
+}
+
+internal fun replaceAction(
+    actions: List<SearchActionBuilder>,
+    old: SearchActionBuilder,
+    new: SearchActionBuilder,
+): List<SearchActionBuilder> {
+    val result = mutableListOf<SearchActionBuilder>()
+    var replaced = false
+
+    for (action in actions) {
+        if (action.key == old.key || action.key == new.key) {
+            if (!replaced) {
+                result += new
+                replaced = true
+            }
+        } else {
+            result += action
+        }
+    }
+
+    if (!replaced) result += new
+    return result
 }
